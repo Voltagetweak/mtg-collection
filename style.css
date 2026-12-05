@@ -54,5 +54,5 @@
 @media print{.hoverPreview{display:none!important}}
 
 /* Direct printing links on desktop and mobile web collection cards. */
-@media screen{.tile .tilePrintingLink{min-height:36px;font-size:12px;padding:6px 4px}.compact .tile .art{grid-row:1/span 6}.compact .tile .tilePrintingLink{justify-self:start;min-width:140px;padding:6px 12px}}
+@media screen{.tile .tilePrintingLink{display:inline-block;align-self:flex-start;min-height:0;font-size:13px;padding:3px 0;text-decoration:underline;text-underline-offset:2px}.tile .tilePrintingLink:hover{color:#fff}.compact .tile .art{grid-row:1/span 6}.compact .tile .tilePrintingLink{justify-self:start;min-width:0;padding:3px 0}}
 @media print{.tilePrintingLink{display:none!important}}
