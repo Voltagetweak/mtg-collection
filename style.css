@@ -3,3 +3,47 @@
 [hidden]{display:none!important} body{padding-bottom:env(safe-area-inset-bottom)}header{padding:20px max(16px,calc((100% - 1200px)/2))}h1{font-size:clamp(22px,4vw,32px)}.auth{max-width:460px;margin:40px auto;padding:24px;border:1px solid #506b53;border-radius:16px;background:#192820}.auth form{display:grid;gap:12px}.auth input:not([type=checkbox]),.auth button{width:100%;min-height:44px;padding:10px;background:#26372c;color:#f1f5eb;border:1px solid #506b53;border-radius:7px}.auth label{display:block}.auth img{max-width:200px;background:white}.auth p{overflow-wrap:anywhere}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar select{max-width:100%;min-width:0;flex:1}.bar button{min-height:40px}.sync{font-size:13px;color:#cbe6a9;min-height:20px}.warning{color:#f4d291}.tools{position:sticky;top:0}.grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}.art{cursor:zoom-in}.art img{object-fit:contain}.tile input[type=number]{font-size:16px;min-height:40px}.tile button{min-height:40px}.tile label{min-height:40px}.tile input[type=checkbox]{width:24px;height:24px}.versionline{overflow-wrap:anywhere}.versionline button{width:100%}.option button,.option select{min-height:44px}.tile a{padding:6px 0}.metric{min-width:120px}.metric b{font-size:18px}.metric span{font-size:11px}.compact .grid{grid-template-columns:1fr}.compact .tile{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center}.compact .tile .art{grid-column:1;grid-row:1/span 8}.compact .tile>*:not(.art){grid-column:2}.compact .tile .name{min-height:0}.compact .tile .market{min-height:0}#artDialog img{width:100%;max-height:75vh;object-fit:contain}#artDialog{width:min(480px,96vw)}.muted{color:#aab7aa}#empty{padding:32px 0;text-align:center}.tools details{max-width:100%}.tools details[open]{width:100%}.tools summary{cursor:pointer;padding:9px 4px}.more{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.more label{min-height:40px}.more button{min-height:40px}#saveError{border:1px solid #caab70;padding:10px;border-radius:8px;margin:8px 0}#saveError button{margin:4px}.tools input[type=search]{min-width:0}.small{overflow-wrap:anywhere}@media(max-width:600px){main{padding:12px}header{padding:16px 12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:8px;gap:6px}.name{min-height:34px}.tools{gap:6px;padding:8px 0}.tools input[type=search]{flex:1 1 100%;font-size:16px}.tools button,.tools select{font-size:13px;min-height:44px}.valuation{gap:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:8px;min-width:0}.metric b{font-size:16px}.bar{gap:6px}.bar select{flex:1 1 100%}.bar button{font-size:13px;min-height:44px}.options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}dialog{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0;padding:12px}.pickerhead{top:-12px}.pickerhead h2{flex:1 1 100%}.pickerhead button{min-height:44px;font-size:13px}#artDialog{margin:auto;height:auto;max-height:96dvh}.compact .tile{grid-template-columns:90px minmax(0,1fr)}}@media print{.bar,.sync,.auth,.tools,#saveError{display:none!important}.grid{grid-template-columns:repeat(5,1fr)!important}.compact .tile{display:flex!important}}
 
 .art[data-waiting='1']::after{content:'Loading artwork…';padding:8px}.art[data-waiting='0']::after,.art[data-failed='1']::after{content:'Artwork unavailable';padding:8px}
+
+/* Web parity 0.4.8: compact collection, responsive detail dialogs. */
+@media screen{
+.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.tile{gap:5px;padding:9px;min-width:0}
+.tile .art{padding:0;border:0;display:flex;width:100%;min-height:0;cursor:pointer}
+.tile .name{border:0!important;background:transparent!important;text-align:left;color:inherit;font-weight:700;padding:0;min-height:38px;line-height:1.25;overflow-wrap:anywhere}
+.tile .market{min-height:32px;font-size:13px}
+.paidLabel{min-height:16px;color:#c9cdd3}
+.tile .checks{margin-top:auto;min-height:44px}
+.tile .checks label{width:100%;min-height:44px;cursor:pointer}
+.tile .ownership{font-size:12px;width:100%;text-align:left}
+.compact .tile{grid-template-columns:80px minmax(0,1fr);gap:4px 12px}
+.compact .tile .art{grid-row:1/span 5;align-self:center}
+.compact .tile .name,.compact .tile .market,.compact .paidLabel{min-height:0}
+.compact .tile .checks{min-height:44px}
+#cardDialog,#purchaseDialog,#scanDialog{width:min(560px,94vw)}
+#statsDialog{width:min(760px,94vw)}
+#cardContent,#purchaseContent{display:flex;flex-direction:column;gap:12px}
+.detailArt{width:100%;max-height:290px;object-fit:contain;align-self:center}
+#cardContent .detailArt{cursor:zoom-in}
+.detailCopy{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid var(--mtg-border,#506b53);border-radius:8px}
+.detailCopy label{grid-column:1/-1;min-height:40px}
+.printingLink{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border:1px solid var(--mtg-border,#506b53);border-radius:7px;padding:8px;font-size:13px;text-decoration:none}
+.printingLink:hover{text-decoration:underline}
+.primary{font-weight:700;border-color:var(--mtg-accent,#a4cb8a)!important;min-height:44px}
+.paidEditor{display:grid;gap:6px}
+.paidEditor input,.paidEditor select{width:100%;min-height:44px;font-size:16px;padding:9px}
+#purchaseContent h3{margin:0}
+#scanText{width:100%;min-height:44px}
+.scanFile{display:grid;gap:6px;padding:12px 0;overflow-wrap:anywhere}
+#scanResults{display:grid;gap:8px}
+.scanResult{text-align:left;min-height:44px}
+.selectedPrinting{outline:2px solid var(--mtg-accent,#a4cb8a);outline-offset:-2px}
+.option .printingLink{min-height:36px}
+@media(max-width:600px){
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{padding:7px}
+.compact .grid{grid-template-columns:1fr}
+#cardDialog,#purchaseDialog,#scanDialog,#statsDialog{width:100%;max-width:100%}
+.detailCopy button{font-size:13px}
+}
+}
+@media print{.tile .art,.tile .name{background:transparent!important;color:black!important;border:0!important}.tile .ownership{background:white!important;color:black!important}.tile .paidLabel{color:black}}
