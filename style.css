@@ -60,3 +60,16 @@
 @media screen{#cardContent .detailMarket{margin:0 0 2px;min-height:0;text-align:center;font-size:16px;font-weight:700}}
 
 @media screen{body[data-mtg-theme] .tile.ordered,.tile.ordered{border-color:#e8c45a;box-shadow:inset 0 0 0 1px #e8c45a;background:color-mix(in srgb,var(--mtg-tile,#1c2a22) 85%,#b48b25)}.orderCheck{color:#e8c45a}.orderCheck input{accent-color:#e8c45a!important}.detailCopy .orderCheck{grid-column:1/-1}.tile.ordered .checks{color:#f2d36e}}
+
+/* Independent status controls, with a responsive two-column layout. */
+@media screen{
+.tile .statusChecks{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+.tile .statusChecks label{width:auto;flex:0 0 auto;min-height:36px;font-size:13px;white-space:nowrap;color:#f0f1f3}
+.tile .statusChecks .orderCheck{color:#e8c45a}
+.tile .statusChecks input{width:20px;height:20px;margin:0 3px 0 0}
+.tile .statusChecks .ownership{flex:1 1 100%;min-height:32px;padding:4px 6px}
+.detailStatuses{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap}
+.detailStatuses label{min-height:40px;flex:0 1 auto;grid-column:auto}
+.detailStatuses .orderCheck{margin-left:auto}
+@media(max-width:400px){.tile .statusChecks{gap:0 5px}.tile .statusChecks label{font-size:12px}.tile .statusChecks input{width:18px;height:18px}}
+}
