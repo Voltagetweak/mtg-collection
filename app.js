@@ -1,6 +1,85 @@
 'use strict';
 const $=id=>document.getElementById(id), el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* Commander color themes: purely visual; no collection or auth changes. */
+const themeColors={
+ W:{tone:[157,128,68],light:[246,225,174],name:'White'},
+ U:{tone:[48,111,191],light:[163,208,255],name:'Blue'},
+ B:{tone:[100,82,122],light:[209,188,231],name:'Black'},
+ R:{tone:[190,73,56],light:[255,179,158],name:'Red'},
+ G:{tone:[62,134,77],light:[181,224,163],name:'Green'},
+ C:{tone:[104,119,137],light:[208,219,230],name:'Colorless'}
+};
+const themeNames={WU:'Azorius',WB:'Orzhov',WR:'Boros',WG:'Selesnya',UB:'Dimir',UR:'Izzet',UG:'Simic',BR:'Rakdos',BG:'Golgari',RG:'Gruul',WUB:'Esper',WUR:'Jeskai',WUG:'Bant',WBR:'Mardu',WBG:'Abzan',WRG:'Naya',UBR:'Grixis',UBG:'Sultai',URG:'Temur',BRG:'Jund',WUBR:'Four-color (no green)',WUBG:'Four-color (no red)',WURG:'Four-color (no black)',WBRG:'Four-color (no blue)',UBRG:'Four-color (no white)',WUBRG:'Five-color'};
+const themeCache=new Map();
+const themeLabel=el('p','small');
+themeLabel.hidden=true;
+$('deckTitle').after(themeLabel);
+const themeStyle=el('style');
+themeStyle.textContent=`
+@media screen {
+body[data-mtg-theme]{background:var(--mtg-bg);color:#f0f1f3}
+body[data-mtg-theme] #app header{background:linear-gradient(145deg,var(--mtg-header),var(--mtg-bg));border-bottom-color:var(--mtg-border);border-top:4px solid transparent;border-image:var(--mtg-stripe) 1}
+body[data-mtg-theme] .tools{background:var(--mtg-bg)}
+body[data-mtg-theme] .tile{background:var(--mtg-tile);border-color:var(--mtg-edge)}
+body[data-mtg-theme] .tile.done{background:var(--mtg-owned);border-color:var(--mtg-accent);box-shadow:inset 0 0 0 1px var(--mtg-accent)}
+body[data-mtg-theme] .art{background:var(--mtg-bg)}
+body[data-mtg-theme] .metric,body[data-mtg-theme] button,body[data-mtg-theme] select,body[data-mtg-theme] input[type=number],body[data-mtg-theme] input[type=search]{background:var(--mtg-control);border-color:var(--mtg-border);color:#f0f1f3}
+body[data-mtg-theme] dialog,body[data-mtg-theme] .pickerhead{background:var(--mtg-header);border-color:var(--mtg-border)}
+body[data-mtg-theme] .option{border-color:var(--mtg-border)}
+body[data-mtg-theme] .market,body[data-mtg-theme] .tag,body[data-mtg-theme] a,body[data-mtg-theme] .sync,body[data-mtg-theme] #deckThemeLabel{color:var(--mtg-accent)}
+body[data-mtg-theme] p,body[data-mtg-theme] .metric span,body[data-mtg-theme] footer,body[data-mtg-theme] .versionline{color:#c9cdd3}
+body[data-mtg-theme] progress,body[data-mtg-theme] input[type=checkbox]{accent-color:var(--mtg-accent)}
+body[data-mtg-theme] button:focus-visible,body[data-mtg-theme] input:focus-visible,body[data-mtg-theme] select:focus-visible,body[data-mtg-theme] a:focus-visible{outline:2px solid var(--mtg-accent);outline-offset:2px}
+body[data-mtg-theme] #deckThemeLabel{font-weight:600;margin:2px 0 9px}
+}`;
+document.head.append(themeStyle);
+themeLabel.id='deckThemeLabel';
+function themePalette(identity){
+ const ids=['W','U','B','R','G'].filter(c=>identity.includes(c));
+ const k=ids.join(''), used=ids.length?ids:['C'];
+ const colored=used.filter(c=>c!=='B');
+ const tones=(colored.length?colored:used).map(c=>themeColors[c].tone);
+ const dominant=tones[tones.length-1];
+ const secondary=tones[0];
+ const rgb=(a)=>'rgb('+a.map(v=>Math.round(v)).join(',')+')';
+ const mix=(a,b,t)=>rgb(a.map((v,i)=>v*(1-t)+b[i]*t));
+ const black=ids.includes('B'), base=black?[12,12,17]:[14,16,20];
+ const accent=themeColors[(colored.length?colored:used).slice(-1)[0]].light;
+ const stripes=used.map(c=>c==='B'?'#44364e':rgb(themeColors[c].light));
+ const gradient='linear-gradient(90deg,'+stripes.map((v,i)=>v+' '+Math.round(i/stripes.length*100)+'% '+Math.round((i+1)/stripes.length*100)+'%').join(',')+')';
+ const name=ids.length===0?'Colorless':ids.length===1?themeColors[k].name:themeNames[k]||'Multicolor';
+ return {name,key:k||'C',identity:ids,vars:{
+ '--mtg-bg':mix(base,dominant,black?.065:.09),
+ '--mtg-header':mix(base,secondary,black?.22:.24),
+ '--mtg-tile':mix(base,dominant,.15),
+ '--mtg-control':mix(base,dominant,.24),
+ '--mtg-edge':mix(base,dominant,.32),
+ '--mtg-border':mix(base,dominant,.47),
+ '--mtg-owned':mix(base,dominant,.29),
+ '--mtg-accent':rgb(accent),
+ '--mtg-stripe':gradient
+ }};
+}
+function clearDeckTheme(){
+ document.body.removeAttribute('data-mtg-theme');
+ themeLabel.hidden=true;themeLabel.textContent='';
+}
+function applyDeckTheme(identity){
+ if(!Array.isArray(identity)){clearDeckTheme();return;}
+ const t=themePalette(identity);
+ for(const [name,value] of Object.entries(t.vars))document.body.style.setProperty(name,value);
+ document.body.dataset.mtgTheme=t.key;
+ themeLabel.textContent=t.name+' · '+(t.identity.length?t.identity.map(c=>themeColors[c].name).join(' / '):'No colors');
+ themeLabel.hidden=false;
+}
+function rememberCommanderTheme(identity){
+ if(!active)return;
+ themeCache.set(active.id,identity.slice());
+ applyDeckTheme(identity);
+}
+
 const config=window.MTG_CONFIG||{};
 let recovery=null, db, user=null, active=null, rows=[], cards=[], state={}, pending=Object.create(null), saving=false, polling=false, blocked=false, epoch=0, authBusy=false, mfaChecking=false, mfaUserId=null, factorId=null, selection=null, pickerToken=0, options=[], market={prices:{},rate:null,at:null}, marketBusy=false, shopping=false, tiles=[];
 const hasPending=()=>Object.keys(pending).length>0;
@@ -19,7 +98,7 @@ function recoveryOnSignout(){if(active&&(saving||hasPending())){recovery={format
 $('recoveryDownload').onclick=()=>{if(recovery)download('unsaved-recovery.json',JSON.stringify(recovery,null,2),'application/json');};$('recoveryDismiss').onclick=()=>{if(confirm('Discard this temporary recovery backup?')){recovery=null;$('recoveryGate').hidden=true;}};
 function errorSave(e){blocked=true;$('saveError').hidden=false;$('saveErrorText').textContent='Not saved online: '+err(e)+'. Keep this page open, retry or export a recovery backup.';syncStatus('Unsaved changes — action required');}
 function clearSaveError(){blocked=false;$('saveError').hidden=true;}
-function hidePrivate(){factorId=null;mfaUserId=null;$('otp').value='';mfaFeedback('');epoch++;user=null;active=null;rows=[];cards=[];state={};pending=Object.create(null);tiles=[];market={prices:{},rate:null,at:null};selection=null;options=[];pickerToken++;$('grid').replaceChildren();$('options').replaceChildren();$('decks').replaceChildren();$('deckTitle').textContent='';$('largeArt').removeAttribute('src');if($('picker').open)$('picker').close();if($('artDialog').open)$('artDialog').close();$('app').hidden=true;$('gate').hidden=false;$('mfa').hidden=true;$('qr').hidden=true;$('qr').removeAttribute('src');$('secret').hidden=true;$('secret').textContent='';$('login').hidden=false;clearSaveError();}
+function hidePrivate(){clearDeckTheme();themeCache.clear();factorId=null;mfaUserId=null;$('otp').value='';mfaFeedback('');epoch++;user=null;active=null;rows=[];cards=[];state={};pending=Object.create(null);tiles=[];market={prices:{},rate:null,at:null};selection=null;options=[];pickerToken++;$('grid').replaceChildren();$('options').replaceChildren();$('decks').replaceChildren();$('deckTitle').textContent='';$('largeArt').removeAttribute('src');if($('picker').open)$('picker').close();if($('artDialog').open)$('artDialog').close();$('app').hidden=true;$('gate').hidden=false;$('mfa').hidden=true;$('qr').hidden=true;$('qr').removeAttribute('src');$('secret').hidden=true;$('secret').textContent='';$('login').hidden=false;clearSaveError();}
 function check(result){if(result.error)throw result.error;return result.data;}
 async function routeAuth(){if(authBusy||mfaChecking)return;authBusy=true;try{const session=check(await db.auth.getSession()).session;if(!session){if(active)recoveryOnSignout();else{hidePrivate();authStatus('Sign in with your private account.');}return;}const u=check(await db.auth.getUser()).user;if(!u)throw Error('No valid account');const aal=check(await db.auth.mfa.getAuthenticatorAssuranceLevel());if(aal.currentLevel!=='aal2'){if(factorId&&mfaUserId===u.id&&!$('mfa').hidden)return;hidePrivate();$('login').hidden=true;$('mfa').hidden=false;authStatus('Two-factor authentication is required.');mfaFeedback('Preparing authenticator…');$('mfaForm').querySelector('button').disabled=true;const f=check(await db.auth.mfa.listFactors());const verified=(f.totp||[]).find(x=>x.status==='verified');if(verified){factorId=verified.id;$('mfaMessage').textContent='Enter the current code from your authenticator app.';}else{const unverified=(f.all||[]).filter(x=>x.factor_type==='totp'&&x.status==='unverified');for(const old of unverified)check(await db.auth.mfa.unenroll({factorId:old.id}));const enroll=check(await db.auth.mfa.enroll({factorType:'totp',friendlyName:'MTG Collection'}));factorId=enroll.id;$('mfaMessage').textContent='Scan this QR code with your authenticator app, then enter its six-digit code. Keep your recovery options secure.';if(typeof enroll.totp.qr_code==='string'&&enroll.totp.qr_code.startsWith('data:image/')){$('qr').src=enroll.totp.qr_code;$('qr').hidden=false;}$('secret').textContent='Manual setup key: '+enroll.totp.secret;$('secret').hidden=false;}mfaUserId=u.id;$('mfaForm').querySelector('button').disabled=false;mfaFeedback('Enter the six-digit code from your authenticator app.');return;}if(user&&user.id===u.id&&!$('app').hidden)return;user=u;$('qr').removeAttribute('src');$('secret').textContent='';$('gate').hidden=true;$('app').hidden=false;await loadDecks();}catch(e){hidePrivate();authStatus('Authentication / setup error: '+err(e));}finally{authBusy=false;}}
 $('login').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;authStatus('Signing in…');try{check(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await routeAuth();}catch(e){authStatus(err(e));}finally{b.disabled=false;}};
@@ -45,7 +124,7 @@ $('cancelAuth').onclick=async()=>{await db.auth.signOut();hidePrivate();authStat
 $('signout').onclick=async()=>{if(saving||hasPending()){alert('Wait for your edits to save or export and discard them before signing out.');return;}try{check(await db.auth.signOut());hidePrivate();authStatus('Signed out.');}catch(e){alert(err(e));}};
 async function loadDecks(){const token=epoch;syncStatus('Loading private decks…');const data=check(await db.from('mtg_decks').select('id,title,cards,state,updated_at').order('title'));if(token!==epoch||!user)return;rows=data||[];renderDeckSelect();if(rows.length){selectDeck(rows.find(r=>r.id===active?.id)||rows[0]);}else{$('empty').hidden=false;$('deckBody').hidden=true;$('deckHeader').hidden=true;syncStatus('Connected. Import your first deck.');}}
 function renderDeckSelect(){const s=$('decks');s.replaceChildren();for(const r of rows){const o=el('option','',r.title);o.value=r.id;s.append(o);}if(active)s.value=active.id;}
-function selectDeck(row){if(!row)return;epoch++;active=row;cards=row.cards;state={...(row.state||{})};pending=Object.create(null);clearSaveError();market={prices:{},rate:null,at:null};marketBusy=false;$('refresh').disabled=false;$('refresh').textContent='Refresh market prices';$('fx').value='';$('decks').value=row.id;$('deckTitle').textContent=row.title;$('deckHeader').hidden=false;$('deckBody').hidden=false;$('empty').hidden=true;$('search').value='';$('filter').value=shopping?'missing':'all';buildTiles();syncStatus('Synced · '+new Date(row.updated_at).toLocaleTimeString());refreshMarket();}
+function selectDeck(row){if(!row)return;epoch++;active=row;cards=row.cards;applyDeckTheme(themeCache.get(row.id));state={...(row.state||{})};pending=Object.create(null);clearSaveError();market={prices:{},rate:null,at:null};marketBusy=false;$('refresh').disabled=false;$('refresh').textContent='Refresh market prices';$('fx').value='';$('decks').value=row.id;$('deckTitle').textContent=row.title;$('deckHeader').hidden=false;$('deckBody').hidden=false;$('empty').hidden=true;$('search').value='';$('filter').value=shopping?'missing':'all';buildTiles();syncStatus('Synced · '+new Date(row.updated_at).toLocaleTimeString());refreshMarket();}
 $('decks').onchange=()=>{if(saving||hasPending()){alert('Save or recover your pending edits first.');$('decks').value=active?.id||'';return;}selectDeck(rows.find(r=>r.id===$('decks').value));};
 function setPatch(patch){if(!active||!user)return;Object.assign(state,patch);Object.assign(pending,patch);syncStatus('Saving changes…');syncTiles();update();if(!blocked)flush();}
 async function flush(){if(saving||blocked||!active||!hasPending())return;const id=active.id,token=epoch;const patch={...pending};pending=Object.create(null);saving=true;try{const result=check(await db.rpc('mtg_patch',{p_id:id,p_patch:patch}));const row=Array.isArray(result)?result[0]:result;if(!row||row.id!==id)throw Error('Unexpected response');if(token!==epoch||!user)return;active={...active,...row};rows=rows.map(r=>r.id===id?active:r);state={...row.state,...pending};syncTiles();update();clearSaveError();syncStatus(hasPending()?'Saving changes…':'Synced · '+new Date(row.updated_at).toLocaleTimeString());}catch(e){if(token===epoch&&user){pending=Object.assign(Object.create(null),patch,pending);errorSave(e);}}finally{saving=false;if(user&&!blocked&&hasPending())flush();}}
@@ -65,7 +144,7 @@ $('export').onclick=()=>download('missing-cards.txt',cards.flatMap(c=>Array.from
 function priceFrom(d,v){if(!d.games?.includes('paper'))return {digital:true};const fins=d.finishes||[],f=v.finish&&v.finish!=='unspecified'?v.finish:fins.includes('nonfoil')?'nonfoil':fins.includes('foil')?'foil':'etched',raw=d.prices?.[f==='nonfoil'?'eur':'eur_'+f];return raw!=null&&raw!==''&&Number.isFinite(Number(raw))?{eur:Number(raw),finish:f}:null;}
 function getArt(d){return d.image_uris?.normal||d.card_faces?.[0]?.image_uris?.normal||null;}
 function addPrice(d,v){const p=priceFrom(d,v);if(p)market.prices[mid(v)]={...p,art:getArt(d)};else market.prices[mid(v)]={art:getArt(d)};}
-async function refreshMarket(){if(!active||marketBusy)return;marketBusy=true;const token=epoch;const b=$('refresh');b.disabled=true;b.textContent='Loading prices…';$('marketStatus').textContent='Retrieving exact printings…';try{const all=Array.from(new Map(cards.flatMap(c=>Array.from({length:c.qty},(_,i)=>actual(c,i))).map(v=>[mid(v),v])).values());const unique=Array.from(new Map(all.map(v=>[v.set+'/'+v.number,{set:v.set,collector_number:v.number}])).values());for(let i=0;i<unique.length;i+=75){const batch=unique.slice(i,i+75),r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({identifiers:batch})});if(!r.ok)throw Error('Scryfall HTTP '+r.status);const j=await r.json();if(token!==epoch)return;for(const v of all.filter(v=>batch.some(x=>x.set===v.set&&x.collector_number===v.number))){const d=(j.data||[]).find(d=>d.set===v.set&&String(d.collector_number).toLowerCase()===v.number.toLowerCase());if(d)addPrice(d,v);else delete market.prices[mid(v)];}await sleep(150);}market.at=new Date().toISOString();try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=NOK');if(r.ok){const j=await r.json();if(token!==epoch)return;if(j.rates?.NOK>0)market.rate=j.rates.NOK;}}catch(e){}if(token!==epoch)return;$('fx').value=market.rate?market.rate.toFixed(4):'';syncTiles();update();}catch(e){if(token===epoch){update();$('marketStatus').textContent+=' · Refresh failed: '+err(e);}}finally{if(token===epoch){marketBusy=false;b.disabled=false;b.textContent='Refresh market prices';}}}
+async function refreshMarket(){if(!active||marketBusy)return;marketBusy=true;const token=epoch;const b=$('refresh');b.disabled=true;b.textContent='Loading prices…';$('marketStatus').textContent='Retrieving exact printings…';try{const all=Array.from(new Map(cards.flatMap(c=>Array.from({length:c.qty},(_,i)=>actual(c,i))).map(v=>[mid(v),v])).values());const unique=Array.from(new Map(all.map(v=>[v.set+'/'+v.number,{set:v.set,collector_number:v.number}])).values());const commanders=cards.filter(c=>c.commander).map(c=>actual(c,0));const identities=new Map();for(let i=0;i<unique.length;i+=75){const batch=unique.slice(i,i+75),r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({identifiers:batch})});if(!r.ok)throw Error('Scryfall HTTP '+r.status);const j=await r.json();if(token!==epoch)return;for(const [ci,c] of commanders.entries()){const d=(j.data||[]).find(d=>d.set===c.set&&String(d.collector_number).toLowerCase()===c.number.toLowerCase());if(d&&Array.isArray(d.color_identity)&&d.color_identity.every(x=>['W','U','B','R','G'].includes(x)))identities.set(ci,d.color_identity);}if(commanders.length&&identities.size===commanders.length)rememberCommanderTheme([...new Set([...identities.values()].flat())]);for(const v of all.filter(v=>batch.some(x=>x.set===v.set&&x.collector_number===v.number))){const d=(j.data||[]).find(d=>d.set===v.set&&String(d.collector_number).toLowerCase()===v.number.toLowerCase());if(d)addPrice(d,v);else delete market.prices[mid(v)];}await sleep(150);}market.at=new Date().toISOString();try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=NOK');if(r.ok){const j=await r.json();if(token!==epoch)return;if(j.rates?.NOK>0)market.rate=j.rates.NOK;}}catch(e){}if(token!==epoch)return;$('fx').value=market.rate?market.rate.toFixed(4):'';syncTiles();update();}catch(e){if(token===epoch){update();$('marketStatus').textContent+=' · Refresh failed: '+err(e);}}finally{if(token===epoch){marketBusy=false;b.disabled=false;b.textContent='Refresh market prices';}}}
 $('refresh').onclick=refreshMarket;$('fx').onchange=()=>{const n=Number($('fx').value);market.rate=n>0?n:null;update();};
 function buildTiles(){tiles=[];$('grid').replaceChildren();for(const [idx,c] of cards.entries()){const tile=el('article','tile'),tag=el('div','tag',c.commander?'Commander':c.qty>1?'Main deck · '+c.qty+' copies':'Main deck'),art=el('div','art'),img=el('img');img.alt=c.name;img.loading='lazy';img.onerror=()=>{img.hidden=true;art.dataset.failed='1';};img.onload=()=>{img.hidden=false;delete art.dataset.failed;};art.dataset.waiting='1';img.hidden=true;art.append(img);art.tabIndex=0;art.setAttribute('role','button');art.setAttribute('aria-label','View '+c.name+' artwork');const show=()=>{if(img.src&&!img.hidden){$('largeArt').src=img.src;$('largeArt').alt=c.name;$('artDialog').showModal();}};art.onclick=show;art.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}};const name=el('div','name',c.name),edition=el('div','small'),marketLabel=el('div','market'),checks=el('div','checks'),boxes=[];for(let i=0;i<c.qty;i++){const label=el('label'),box=el('input');box.type='checkbox';box.setAttribute('aria-label',c.name+' copy '+(i+1)+' owned');box.onchange=()=>setPatch({[key(c,i)]:box.checked});boxes.push(box);label.append(box,document.createTextNode(c.qty===1?'Owned':String(i+1)));checks.append(label);}const link=el('a','lookup small','Exact printing / Cardmarket');link.target='_blank';link.rel='noopener noreferrer';const price=el('input');price.type='number';price.min='0';price.step='0.01';price.placeholder='Paid NOK (total)';price.setAttribute('aria-label',c.name+' total paid in NOK');price.style.width='100%';price.onchange=()=>setPatch({[pk(c)]:price.value===''?null:Math.max(0,Number(price.value)||0)});const versions=el('div');tile.append(tag,art,name,edition,marketLabel,checks,link,price,versions);$('grid').append(tile);tiles.push({c,tile,art,img,edition,marketLabel,boxes,link,price,versions,idx,lastVersions:''});}syncTiles();update();}
 function syncTiles(){for(const t of tiles){const {c,img,edition,boxes,link,price,versions}=t,v=actual(c,0),src=market.prices[mid(v)]?.art;if(src){delete t.art.dataset.waiting;if(img.getAttribute('src')!==src){img.hidden=false;img.src=src;}}else{img.hidden=true;img.removeAttribute('src');t.art.dataset.waiting=market.at?'0':'1';}edition.textContent=v.set.toUpperCase()+' #'+v.number+(v.finish!=='unspecified'?' · '+v.finish:'');link.href=printURL(v);boxes.forEach((b,i)=>b.checked=!!state[key(c,i)]);if(document.activeElement!==price)price.value=state[pk(c)]??'';const versionSig=JSON.stringify(Array.from({length:c.qty},(_,i)=>actual(c,i)));if(t.lastVersions!==versionSig+market.at){t.lastVersions=versionSig+market.at;versions.replaceChildren();for(let i=0;i<c.qty;i++){const a=actual(c,i),line=el('div','versionline'),b=el('button','version',c.qty===1?'Change version':'Copy '+(i+1)+' · '+a.set.toUpperCase()+' #'+a.number);b.onclick=()=>openPicker(c,i);line.append(b);if(state[vk(c,i)]){if(c.qty>1){const mini=el('img');mini.loading='lazy';const miniArt=market.prices[mid(a)]?.art;if(miniArt){mini.src=miniArt;mini.alt=a.name;line.append(mini);}}line.append(el('span','','Forge: '+c.set.toUpperCase()+' #'+c.number));}versions.append(line);}}}}
