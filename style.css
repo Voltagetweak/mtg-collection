@@ -52,3 +52,7 @@
 .hoverPreview{position:fixed;z-index:1000;pointer-events:none;background:#101712;border-radius:12px;box-shadow:0 8px 32px #000c;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .hoverPreview img{display:block;width:100%;height:100%;object-fit:contain}
 @media print{.hoverPreview{display:none!important}}
+
+/* Direct printing links on desktop and mobile web collection cards. */
+@media screen{.tile .tilePrintingLink{min-height:36px;font-size:12px;padding:6px 4px}.compact .tile .art{grid-row:1/span 6}.compact .tile .tilePrintingLink{justify-self:start;min-width:140px;padding:6px 12px}}
+@media print{.tilePrintingLink{display:none!important}}
