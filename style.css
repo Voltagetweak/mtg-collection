@@ -56,3 +56,5 @@
 /* Direct printing links on desktop and mobile web collection cards. */
 @media screen{.tile .tilePrintingLink{display:inline-block;align-self:flex-start;min-height:0;font-size:13px;padding:0 0 2px;text-decoration:underline;text-underline-offset:2px}.tile .tilePrintingLink:hover{color:#fff}.compact .tile .art{grid-row:1/span 6}.compact .tile .tilePrintingLink{justify-self:start;min-width:0;padding:0 0 2px}}
 @media print{.tilePrintingLink{display:none!important}}
+
+@media screen{#cardContent .detailMarket{margin:0 0 2px;min-height:0;text-align:center;font-size:16px;font-weight:700}}
