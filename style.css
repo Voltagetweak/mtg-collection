@@ -73,3 +73,5 @@
 .detailStatuses .orderCheck{margin-left:auto}
 @media(max-width:400px){.tile .statusChecks{gap:0 5px}.tile .statusChecks label{font-size:12px}.tile .statusChecks input{width:18px;height:18px}}
 }
+
+@media screen{.orderSlot{position:relative;flex:0 0 auto;min-height:36px;display:flex;align-items:center}.tile .pendingQuantity{position:absolute;inset:0;min-height:36px;padding:0 4px;background:transparent;border:0;color:#e8c45a;font-size:13px;text-align:left;white-space:nowrap}.tile .statusChecks{min-height:72px;align-content:center}.quantitySummary{min-height:44px}#quantityDialog{width:min(480px,94vw);height:auto}#quantityForm{display:grid;gap:12px}#quantityForm input{width:100%}#quantityError{color:#e8c45a}}
