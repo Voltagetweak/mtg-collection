@@ -98,3 +98,14 @@
 #ordersContent .receiptLine{border:1px solid var(--mtg-border,#506b53);border-radius:9px;padding:10px}
 @media(max-width:420px){#ordersContent .orderStepper{grid-template-columns:36px 40px 36px;gap:3px}#ordersContent .orderStepper input{width:40px}#ordersContent .vendorLine{gap:6px}}
 }
+
+/* Dark, deck-themed scrollbars for the page and all scrollable panels. */
+@media screen{
+html{color-scheme:dark;scrollbar-color:#506b53 #111a16;scrollbar-width:thin}
+body,dialog,dialog *{scrollbar-color:var(--mtg-border,#506b53) var(--mtg-tile,#192820);scrollbar-width:thin}
+html::-webkit-scrollbar,body::-webkit-scrollbar,dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar{width:10px;height:10px}
+html::-webkit-scrollbar-track,body::-webkit-scrollbar-track,dialog::-webkit-scrollbar-track,dialog *::-webkit-scrollbar-track{background:var(--mtg-tile,#192820);border-radius:8px}
+html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb,dialog::-webkit-scrollbar-thumb,dialog *::-webkit-scrollbar-thumb{background:var(--mtg-border,#506b53);border:2px solid var(--mtg-tile,#192820);border-radius:8px}
+html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover,dialog::-webkit-scrollbar-thumb:hover,dialog *::-webkit-scrollbar-thumb:hover{background:var(--mtg-accent,#8fbd76)}
+html::-webkit-scrollbar-corner,body::-webkit-scrollbar-corner,dialog::-webkit-scrollbar-corner,dialog *::-webkit-scrollbar-corner{background:var(--mtg-tile,#192820)}
+}
