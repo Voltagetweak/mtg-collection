@@ -120,3 +120,15 @@ html::-webkit-scrollbar-corner,body::-webkit-scrollbar-corner,dialog::-webkit-sc
 #home{padding:10px 0 20px}#homeSummary{color:#b5e0a3;margin-bottom:20px}#homeLists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}.homeGroup h2{font-size:18px;margin:8px 0 12px;color:#b5e0a3}.homeList{width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:14px;margin-bottom:9px;background:#192820;border:1px solid #3e5747}.homeList:hover{border-color:#b5e0a3}.homeList span{color:#b9c9bb}.homeList strong{overflow-wrap:anywhere}
 
 .deckCreate{width:min(520px,94vw);height:auto;display:flex;flex-direction:column;gap:10px}.deckCreate textarea{width:100%;min-height:160px;background:#111815;color:#f1f5ee;border:1px solid #3e5747;border-radius:7px;padding:10px;font:inherit;resize:vertical}.deckCreate button{min-height:42px}.deckCreate h2{margin:0 0 6px}.deckCreate:not([open]){display:none}
+
+/* Short dialogs must size to their contents, even at mobile widths or high zoom. */
+@media screen{
+dialog.deckCreate[open],dialog.compactDialog[open],#quantityDialog[open]{position:fixed;inset:0;margin:auto;width:min(520px,calc(100% - 24px));max-width:calc(100% - 24px);height:fit-content;min-height:0;max-height:calc(100dvh - 24px);border-radius:12px;padding:20px;overflow:auto;}
+dialog.compactDialog[open]{display:flex;flex-direction:column;gap:10px;}
+dialog.compactDialog h2{margin:0 0 6px;overflow-wrap:anywhere;}
+#renameListDialog[open]{width:min(460px,calc(100% - 24px));}
+#renameListDialog .paidEditor input{background:var(--mtg-bg,#111815);color:#f1f5ee;border:1px solid var(--mtg-border,#3e5747);border-radius:7px;}
+#renameListDialog .small:empty{display:none;}
+.compactDialogActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.compactDialogActions button{min-width:0;min-height:44px;}
+}
