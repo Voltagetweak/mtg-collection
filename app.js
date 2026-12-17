@@ -343,9 +343,100 @@ $('addDeck').onclick=makeDeckMenu;$('deckFile').onchange=async()=>{const f=$('de
 function chooseImportTheme(d){return new Promise(resolve=>{const dialog=el('dialog','compactDialog'),select=themeSelect(d.state?.listTheme),save=el('button','','Import'),cancel=el('button','','Cancel');let result=null;dialog.append(el('h2','','Import '+d.title),el('p','small','Choose a list theme. Existing lists are unchanged.'),select,save,cancel);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();resolve(result);},{once:true});save.onclick=()=>{result=select.value;dialog.close();};cancel.onclick=()=>dialog.close();dialog.showModal();});}
 function download(name,content,type){const a=el('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
 function backup(){if(active)download(active.title.replace(/[^a-z0-9-]+/gi,'_')+'-backup.json',JSON.stringify({format:'mtg-cloud-v1',title:active.title,cards,state,market},null,2),'application/json');}
-$('backup').onclick=backup;$('restore').onclick=()=>$('importFile').click();$('importFile').onchange=async()=>{try{const f=$('importFile').files[0];if(!f||!active)return;if(f.size>2000000)throw Error('File too large');const d=JSON.parse(await f.text());const clean=cleanState(d.state,cards);delete clean.wishlistCards;if(!confirm('Replace progress for '+active.title+' with this backup? Existing ownership, orders and prices will be replaced.'))return;const patch=Object.create(null);for(const c of cards){for(let i=0;i<c.qty;i++){patch[key(c,i)]=false;patch[orderKey(c,i)]=false;patch[vk(c,i)]=null;}patch[pk(c)]=null;patch[purchaseCurrencyKey(c)]=null;patch[orderCostKey(c)]=null;patch[extraOwnedKey(c)]=0;patch[extraOrderedKey(c)]=0;}patch[VENDOR_ORDERS]=[];Object.assign(patch,clean);setPatch(patch);refreshMarket();}catch(e){alert('Import failed: '+err(e));}finally{$('importFile').value='';}};
+$('restore').onclick=()=>$('importFile').click();$('importFile').onchange=async()=>{try{const f=$('importFile').files[0];if(!f||!active)return;if(f.size>2000000)throw Error('File too large');const d=JSON.parse(await f.text());const clean=cleanState(d.state,cards);delete clean.wishlistCards;if(!confirm('Replace progress for '+active.title+' with this backup? Existing ownership, orders and prices will be replaced.'))return;const patch=Object.create(null);for(const c of cards){for(let i=0;i<c.qty;i++){patch[key(c,i)]=false;patch[orderKey(c,i)]=false;patch[vk(c,i)]=null;}patch[pk(c)]=null;patch[purchaseCurrencyKey(c)]=null;patch[orderCostKey(c)]=null;patch[extraOwnedKey(c)]=0;patch[extraOrderedKey(c)]=0;}patch[VENDOR_ORDERS]=[];Object.assign(patch,clean);setPatch(patch);refreshMarket();}catch(e){alert('Import failed: '+err(e));}finally{$('importFile').value='';}};
 $('reset').onclick=()=>{if(!confirm('Clear ownership, orders, purchase prices and printing changes for this deck?'))return;const p=Object.create(null);for(const c of cards){for(let i=0;i<c.qty;i++){p[key(c,i)]=false;p[orderKey(c,i)]=false;p[vk(c,i)]=null;}p[pk(c)]=null;p[purchaseCurrencyKey(c)]=null;p[orderCostKey(c)]=null;p[extraOwnedKey(c)]=0;p[extraOrderedKey(c)]=0;}p[VENDOR_ORDERS]=[];setPatch(p);refreshMarket();};
-$('export').onclick=()=>download('missing-cards.txt',cards.flatMap(c=>Array.from({length:c.qty},(_,i)=>{const v=actual(c,i);return state[key(c,i)]||isOrdered(c,i)?null:`1 ${c.name} (${v.set.toUpperCase()}) ${v.number} ${v.finish}`}).filter(Boolean)).join('\n'),'text/plain');$('print').onclick=()=>window.print();
+// Export a snapshot of the active list. Count intended copies, not extra owned copies.
+function exportEntries(list,s,missing=false){
+ const groups=new Map();
+ for(const c of list)for(let i=0;i<c.qty;i++){
+  if(missing&&(s[key(c,i)]||s[orderKey(c,i)]===true))continue;
+  const v={...c,...(s[vk(c,i)]||{})};
+  const row={name:c.name,set:v.set.toUpperCase(),number:String(v.number),finish:v.finish||'unspecified',commander:!!c.commander,qty:1};
+  const id=JSON.stringify([row.name,row.set,row.number,row.finish,row.commander]);
+  if(groups.has(id))groups.get(id).qty++;else groups.set(id,row);
+ }
+ return [...groups.values()];
+}
+function combineExport(entries,identity){
+ const grouped=new Map();for(const e of entries){const id=JSON.stringify(identity(e));if(grouped.has(id))grouped.get(id).qty+=e.qty;else grouped.set(id,{...e});}return [...grouped.values()];
+}
+function exportText(entries,exact=false){
+ const rows=combineExport(entries,e=>exact?[e.name,e.set,e.number,e.commander]:[e.name,e.commander]);
+ const line=e=>e.qty+' '+e.name+(exact?' ('+e.set+') '+e.number:'');
+ const commanders=rows.filter(e=>e.commander),main=rows.filter(e=>!e.commander);
+ return [...(commanders.length?['Commander',...commanders.map(line),'','Deck']:[]),...main.map(line)].join('\n')+'\n';
+}
+function exportCsv(entries){
+ const cell=x=>'"'+String(x).replace(/"/g,'""')+'"';
+ return [['Quantity','Name','Set code','Collector number','Finish','Board'],...entries.map(e=>[e.qty,e.name,e.set,e.number,e.finish,e.commander?'Commander':'Main'])].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+function exportXmlEscape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
+function exportCockatrice(entries,title){
+ const esc=exportXmlEscape,rows=combineExport(entries,e=>[e.name,e.commander]),zone=(name,items)=>items.length?['  <zone name="'+name+'">',...items.map(e=>'    <card number="'+e.qty+'" name="'+esc(e.name)+'"/>'),'  </zone>']:[];
+ return ['<?xml version="1.0" encoding="UTF-8"?>','<cockatrice_deck version="1">','  <deckname>'+esc(title)+'</deckname>','  <comments></comments>',...zone('main',rows.filter(e=>!e.commander)),...zone('side',rows.filter(e=>e.commander)),'</cockatrice_deck>'].join('\n')+'\n';
+}
+function exportForge(entries,title){
+ const rows=combineExport(entries,e=>[e.name,e.set,e.number,e.commander]);
+ if(rows.some(e=>/[\r\n|]/.test(e.name)||/[\r\n|\[\]]/.test(e.number)))throw Error('A card cannot be represented in the Forge format.');
+ const line=e=>e.qty+' '+e.name+'|'+e.set+'|['+e.number+']';
+ return ['[metadata]','Name='+title.replace(/[\r\n]/g,' '),...(rows.some(e=>e.commander)?['[Commander]',...rows.filter(e=>e.commander).map(line)]:[]),'[Main]',...rows.filter(e=>!e.commander).map(line)].join('\n')+'\n';
+}
+function exportMtgoXml(entries){
+ const rows=combineExport(entries,e=>[e.catId,e.commander]),esc=exportXmlEscape;
+ if(rows.some(e=>!Number.isSafeInteger(e.catId)||e.catId<=0))throw Error('Missing Magic Online catalog ID.');
+ return ['<?xml version="1.0" encoding="utf-8"?>','<Deck xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">','  <NetDeckID>0</NetDeckID>','  <PreconstructedDeckID>0</PreconstructedDeckID>',...rows.map(e=>'  <Cards CatID="'+e.catId+'" Quantity="'+e.qty+'" Sideboard="'+(e.commander?'true':'false')+'" Name="'+esc(e.name)+'" />'),'</Deck>'].join('\n')+'\n';
+}
+async function mtgoExportEntries(entries,stillCurrent,onStatus){
+ const ids=new Map();const unique=[...new Map(entries.map(e=>[e.set+'/'+e.number,{set:e.set.toLowerCase(),collector_number:e.number}])).values()];
+ for(let i=0;i<unique.length;i+=75){if(!stillCurrent())throw Error('Export cancelled.');onStatus('Looking up Magic Online catalog IDs…');const d=await fetchMarketBatch(unique.slice(i,i+75));for(const c of d.data||[])ids.set(c.set.toUpperCase()+'/'+c.collector_number,c);if(i+75<unique.length)await sleep(200);}
+ const fallback=new Map(),out=[],unavailable=[];
+ for(const e of entries){
+  if(!stillCurrent())throw Error('Export cancelled.');
+  const exact=ids.get(e.set+'/'+e.number);
+  let catId=e.finish==='foil'?exact?.mtgo_foil_id:exact?.mtgo_id;
+  if(!Number.isSafeInteger(catId)||catId<=0){
+   if(!fallback.has(e.name)){
+    onStatus('Finding a digital edition: '+e.name);
+    const url='https://api.scryfall.com/cards/search?'+new URLSearchParams({q:'!"'+e.name.replace(/["\\]/g,'')+'" game:mtgo',unique:'prints',order:'released',dir:'desc'});
+    await sleep(150);if(!stillCurrent())throw Error('Export cancelled.');const res=await fetch(url,{headers:{Accept:'application/json'}});
+    if(!res.ok&&res.status!==404)throw Error('Scryfall HTTP '+res.status);
+    const data=res.ok?(await res.json()).data||[]:[];
+    fallback.set(e.name,data.find(c=>c.name.toLowerCase()===e.name.toLowerCase()&&Number.isSafeInteger(c.mtgo_id)&&c.mtgo_id>0)?.mtgo_id||null);
+   }
+   catId=fallback.get(e.name);
+  }
+  if(!catId)unavailable.push(e.name);else out.push({...e,catId});
+ }
+ if(unavailable.length)throw Error('No Magic Online edition found for: '+[...new Set(unavailable)].join(', ')+'. No incomplete file was downloaded; try text instead.');
+ return out;
+}
+function exportListMenu(){
+ if(!active||!user)return;
+ const target=active.id,token=epoch,title=active.title,base=title.replace(/[^a-z0-9-]+/gi,'_')||'deck';
+ const list=exportEntries(cards,state),missing=exportEntries(cards,state,true);
+ const snapshot=JSON.stringify({format:'mtg-cloud-v1',title,cards,state,market},null,2);
+ const dialog=el('dialog','deckCreate exportDialog'),note=el('p','small'),close=el('button','','Cancel');
+ dialog.id='exportListDialog';dialog.setAttribute('aria-labelledby','exportListTitle');const heading=el('h2','','Export '+(isWishlist(active)?'list':'deck'));heading.id='exportListTitle';
+ const status=el('p','small');status.setAttribute('role','status');status.setAttribute('aria-live','polite');note.textContent=title+' · '+list.reduce((n,e)=>n+e.qty,0)+' cards';
+ dialog.append(heading,note);
+ const current=()=>dialog.open&&user&&active?.id===target&&epoch===token;
+ const saveFile=(ext,text,type='text/plain',suffix='')=>download(base+suffix+'.'+ext,text,type);
+ const actions=[
+  ['Copy deck list',async()=>{try{await navigator.clipboard.writeText(exportText(list));status.textContent='Copied to clipboard.';}catch{const area=el('textarea');area.value=exportText(list);area.readOnly=true;area.setAttribute('aria-label','Copy deck list manually');dialog.insertBefore(area,status);area.select();status.textContent='Select and copy the text.';}}],
+  ['Export text (.txt)',()=>saveFile('txt',exportText(list,true))],
+  ['Export plain text (.dec)',()=>saveFile('dec',exportText(list))],
+  ['Export CSV (.csv)',()=>saveFile('csv',exportCsv(list),'text/csv;charset=utf-8')],
+  ['Export Magic Online (.dek)',async()=>{status.textContent='Resolving digital printings…';const resolved=await mtgoExportEntries(list,current,t=>{status.textContent=t;});if(current())saveFile('dek',exportMtgoXml(resolved),'application/xml');}],
+  ['Export Cockatrice (.cod)',()=>saveFile('cod',exportCockatrice(list,title),'application/xml')],
+  ['Export Forge deck (.dck)',()=>saveFile('dck',exportForge(list,title))],
+  ['Export full list backup (.json)',()=>saveFile('json',snapshot,'application/json','-backup')],
+  ['Export missing cards (.txt)',()=>saveFile('txt',exportText(missing,true),'text/plain','-missing')]
+ ];
+ for(const [label,action] of actions){const b=el('button','',label);b.type='button';if(!list.length&&!label.includes('backup')&&!label.includes('missing')||!missing.length&&label.includes('missing'))b.disabled=true;b.onclick=async()=>{if(!current())return;const enabled=[...dialog.querySelectorAll('button')].filter(x=>!x.disabled&&x!==close);enabled.forEach(x=>x.disabled=true);status.textContent='';try{await action();if(current()&&!status.textContent.startsWith('Copied')&&!status.textContent.startsWith('Select and copy'))status.textContent=label.startsWith('Copy')?'Copied.':'Export downloaded.';}catch(e){if(current())status.textContent='Export failed: '+err(e);}finally{if(current())enabled.forEach(x=>x.disabled=false);}};dialog.append(b);}
+ dialog.append(el('p','small','JSON preserves this list, exact printings, finishes, progress and prices. CSV retains printing and finish; text and simulator formats may not. Magic Online may use an equivalent digital edition. Cockatrice and Magic Online place commanders in the sideboard; review after importing. Zero-quantity cards are kept only in JSON.'),status,close);
+ close.onclick=()=>dialog.close();document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
+$('exportMenu').onclick=exportListMenu;$('print').onclick=()=>window.print();
 function priceFrom(d,v){if(!d.games?.includes('paper'))return {digital:true};const fins=d.finishes||[],f=v.finish&&v.finish!=='unspecified'?v.finish:fins.includes('nonfoil')?'nonfoil':fins.includes('foil')?'foil':'etched',raw=d.prices?.[f==='nonfoil'?'eur':'eur_'+f];return raw!=null&&raw!==''&&Number.isFinite(Number(raw))?{eur:Number(raw),finish:f}:null;}
 function getArt(d){return d.image_uris?.normal||d.card_faces?.[0]?.image_uris?.normal||null;}
 function getHighArt(d){const images=d.image_uris||d.card_faces?.[0]?.image_uris;return images?.png||images?.large||images?.normal||getArt(d);}
@@ -609,7 +700,7 @@ function update(){const total=cards.reduce((a,c)=>a+c.qty,0),owned=cards.reduce(
 for(const t of tiles){const c=t.c,o=own(c);if(t.indices){const v=t.version,p=market.prices[mid(v)],visible=visibleStackIndices(t,f),ownedCount=t.indices.filter(i=>state[key(c,i)]).length,orderedCount=t.indices.filter(i=>isOrdered(c,i)).length;t.tile.hidden=!(c.name.toLowerCase().includes(q)&&(visible.length||(!t.indices.length&&f==='all')));t.tile.classList.toggle('done',t.indices.length>0&&ownedCount===t.indices.length);t.tile.classList.toggle('ordered',orderedCount>0);t.sortPrice=Number.isFinite(p?.eur)?p.eur:null;t.marketLabel.textContent=stackPriceVersion(v,visible.length);const payments=t.indices.length?fullPurchaseHistory(c,state).filter(e=>visible.includes(e.copy)):[];t.paidLabel.textContent=payments.length?'Paid: '+money(historyTotal(payments)):'';t.paidLabel.hidden=!payments.length;t.edition.textContent=v.set.toUpperCase()+' #'+v.number+' · '+v.finish+(visible.length!==t.indices.length?' · '+visible.length+' of '+t.indices.length:'');continue;}
 let vals=[],digital=false;t.tile.hidden=!(c.name.toLowerCase().includes(q)&&(f==='all'||f==='missing'&&o+ordered(c)<c.qty||f==='owned'&&totalOwned(c)>0||f==='ordered'&&totalOrdered(c)>0));t.tile.classList.toggle('done',o===c.qty);t.tile.classList.toggle('ordered',o<c.qty&&ordered(c)>0);for(let i=0;i<c.qty;i++){const p=market.prices[mid(actual(c,i))];if(p?.digital)digital=true;if(Number.isFinite(p?.eur))vals.push(p);}t.sortPrice=vals.length?vals[0].eur:null;t.marketLabel.textContent=f==='ordered'?'Est. '+orderedCardMarket(c).label:marketEstimateLabel(c,vals,digital);if(f==='ordered'){t.paidLabel.textContent='Paid: '+orderedCardPaid(c);t.paidLabel.hidden=false;}else{const paid=state[pk(c)];t.paidLabel.textContent=paid!=null?'Paid'+(c.qty>1?' total':'')+': '+money(Number(paid)):'';t.paidLabel.hidden=paid==null;}}updateDetailMarket();const val=(n,c,expected)=>!c&&expected?'—':fmt(n)+(c<expected?' (partial)':'');$('deckValue').textContent=val(sum,covered,total);$('ownedValue').textContent=val(have,hc,owned);$('remainingValue').textContent=val(missing,mc,total-owned-onOrder);const orderMarketLabel=val(orderedValue,oc,allOrdered),orderPaidLabel=!orderNames?money(0):!knownNames?'Not recorded':money(orderPaid)+(completeNames<orderNames?' (partial)':'');$('orderedValue').textContent=orderMarketLabel;$('orderedPaid').textContent=orderPaidLabel;renderFilteredTotals(f,q);$('marketStatus').textContent=(market.at?'Retrieved '+new Date(market.at).toLocaleString()+' · ':'')+covered+'/'+total+' copies priced · Scryfall EUR'+(market.rate?' · EUR/NOK '+market.rate.toFixed(4):' · NOK rate unavailable');const xo=cards.reduce((n,c)=>n+extra(state,extraOwnedKey(c)),0),xr=cards.reduce((n,c)=>n+extra(state,extraOrderedKey(c)),0);$('statsCoverage').textContent=covered+'/'+total+' deck copies priced. Estimates exclude shipping and fees.'+(xo+xr?' Extra copies: '+xo+' owned · '+xr+' ordered (excluded from deck market values).':'');const sort=$('sort').value,sorted=[...tiles].sort((a,b)=>sort==='name'?a.c.name.localeCompare(b.c.name):sort==='original'?a.idx-b.idx:a.sortPrice===null?b.sortPrice===null?a.idx-b.idx:1:b.sortPrice===null?-1:sort==='priceHigh'?b.sortPrice-a.sortPrice:a.sortPrice-b.sortPrice);if(sorted.some((t,i)=>$('grid').children[i]!==t.tile))for(const t of sorted)$('grid').append(t.tile);}
 $('search').oninput=update;$('filter').onchange=()=>{syncTiles();update();};$('sort').onchange=update;$('layout').onclick=()=>{listView=!listView;$('deckBody').classList.toggle('compact',listView);$('layout').textContent=listView?'Grid':'List';$('layout').setAttribute('aria-pressed',String(listView));};$('closeArt').onclick=()=>$('artDialog').close();$('statistics').onclick=()=>$('statsDialog').showModal();$('closeStats').onclick=()=>$('statsDialog').close();
-function closeCollectionDialogs(){if($('renameListDialog')?.open)$('renameListDialog').close();hideArtPreview();wishlistLookupToken++;$('wishlistContent').replaceChildren();$('wishlistTitle').textContent='';$('ordersContent').replaceChildren();$('ordersTitle').textContent='';pickerToken++;scanToken++;selection=null;pickerReturn=null;purchaseDraft=null;detailCard=null;detailCopy=null;for(const id of ['cardDialog','purchaseDialog','scanDialog','statsDialog','picker','artDialog','quantityDialog','ordersDialog','wishlistDialog']){if($(id).open)$(id).close();}for(const id of ['cardContent','purchaseContent','scanResults','options'])$(id).replaceChildren();$('qtyOwned').value='';$('qtyOrdered').value='';$('quantityTitle').textContent='';$('quantityRequired').textContent='';$('quantityError').textContent='';$('quantityForm').onsubmit=null;$('receiveCopy').onclick=null;$('scanPhoto').value='';$('scanText').value='';$('scanStatus').textContent='';$('largeArt').removeAttribute('src');}
+function closeCollectionDialogs(){if($('exportListDialog')?.open)$('exportListDialog').close();if($('renameListDialog')?.open)$('renameListDialog').close();hideArtPreview();wishlistLookupToken++;$('wishlistContent').replaceChildren();$('wishlistTitle').textContent='';$('ordersContent').replaceChildren();$('ordersTitle').textContent='';pickerToken++;scanToken++;selection=null;pickerReturn=null;purchaseDraft=null;detailCard=null;detailCopy=null;for(const id of ['cardDialog','purchaseDialog','scanDialog','statsDialog','picker','artDialog','quantityDialog','ordersDialog','wishlistDialog']){if($(id).open)$(id).close();}for(const id of ['cardContent','purchaseContent','scanResults','options'])$(id).replaceChildren();$('qtyOwned').value='';$('qtyOrdered').value='';$('quantityTitle').textContent='';$('quantityRequired').textContent='';$('quantityError').textContent='';$('quantityForm').onsubmit=null;$('receiveCopy').onclick=null;$('scanPhoto').value='';$('scanText').value='';$('scanStatus').textContent='';$('largeArt').removeAttribute('src');}
 function exitPicker(){hideArtPreview();const back=pickerReturn;pickerReturn=null;selection=null;pickerToken++;$('picker').close();if(back&&user&&active)back();}
 $('closePicker').onclick=exitPicker;$('picker').addEventListener('cancel',e=>{e.preventDefault();exitPicker();});
 $('original').onclick=()=>{if(!selection)return;const {c,i,purchase}=selection;if(purchase){return;}setPatch({[vk(c,i)]:null});exitPicker();refreshMarket();};
