@@ -180,3 +180,22 @@ dialog.compactDialog h2{margin:0 0 6px;overflow-wrap:anywhere;}
 @media screen{.stackQuantity{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:5px;width:100%;align-items:center}.stackQuantity button{min-height:36px;padding:0;font-size:20px}.stackQuantity input{width:100%;min-width:0;text-align:center;appearance:textfield;-moz-appearance:textfield}.stackQuantity input::-webkit-inner-spin-button,.stackQuantity input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.stackControls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stackControls button{min-height:44px}.tile .market{overflow-wrap:anywhere}.stackQuantity button:disabled{opacity:.4}}
 
 @media screen{.wishlistStack .market,#cardContent>.market{white-space:pre-line}.wishlistStack .stackQuantity{flex:1 1 100%}}
+
+/* Wishlist quantity controls: a real count, symmetric buttons and quiet save feedback. */
+@media screen{
+.tile.wishlistStack .stackFooter{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-height:0;padding-top:9px;border-top:1px solid var(--mtg-border,#3e5747)}
+.tile.wishlistStack .stackQuantity{display:grid;grid-template-columns:minmax(34px,1fr) minmax(40px,1.3fr) minmax(34px,1fr);align-items:stretch;gap:7px;width:100%;flex:none}
+.tile.wishlistStack .stackQuantity button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;margin:0;padding:0;font-size:23px;line-height:1;background:var(--mtg-control,#253c2d);border-radius:8px}
+.stackCount{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;line-height:1.15}
+.stackCount strong{font-size:21px;font-variant-numeric:tabular-nums}
+.stackCount span{font-size:11px;color:#b9c9bb}
+.tile.wishlistStack .stackStatus{text-align:center;font-size:11px;color:#b9c9bb;line-height:1.4}
+.tile.wishlistStack .stackFooter .ownership{width:100%;flex:none;min-height:38px;padding:6px 4px;text-align:center;font-size:12px;font-weight:600}
+.tile.wishlistStack .stackMessage{font-size:11px;line-height:1.35;text-align:center;color:var(--mtg-accent,#b5e0a3);overflow-wrap:anywhere}
+.stackNotice{font-size:13px;margin:0 0 10px;padding:9px 12px;border-inline-start:3px solid var(--mtg-accent,#b5e0a3);background:var(--mtg-tile,#192820);border-radius:5px}
+.stackNotice[data-kind=error],.tile.wishlistStack .stackMessage[data-kind=error]{color:#ffb5a4;border-color:#ffb5a4}
+.tile.wishlistStack.stackUpdated{border-color:var(--mtg-accent,#b5e0a3);animation:stackSaved .85s ease-out}
+.tile.wishlistStack.stackSaving .stackQuantity{opacity:.65}
+@keyframes stackSaved{from{box-shadow:0 0 0 3px var(--mtg-accent,#b5e0a3)}to{box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){.tile.wishlistStack.stackUpdated{animation:none}}
+}
