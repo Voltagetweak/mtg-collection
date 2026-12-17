@@ -132,3 +132,35 @@ dialog.compactDialog h2{margin:0 0 6px;overflow-wrap:anywhere;}
 .compactDialogActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .compactDialogActions button{min-width:0;min-height:44px;}
 }
+
+/* Statistics: compact dashboard, readable values at every viewport width. */
+@media screen{
+#statsDialog[open]{position:fixed;inset:0;margin:auto;width:min(600px,calc(100% - 24px));max-width:calc(100% - 24px);height:fit-content;max-height:calc(100dvh - 24px);border-radius:14px;padding:24px;overflow:auto;}
+#statsDialog .statsHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;}
+#statsDialog .statsHead>div{min-width:0}
+#statsDialog h2{font-size:22px;line-height:1.2;margin:0;overflow-wrap:anywhere}
+#statsListTitle{font-size:13px;margin:5px 0 0;overflow-wrap:anywhere}
+#closeStats{flex-shrink:0;min-height:40px}
+.statsHero{padding:18px;background:var(--mtg-tile,#192820);border:1px solid var(--mtg-border,#3e5747);border-radius:10px}
+.statsEyebrow{display:block;font-size:13px;color:#b9c9bb}
+#deckValue{display:block;font-size:clamp(24px,5vw,34px);line-height:1.2;margin:5px 0 18px;color:var(--mtg-accent,#b5e0a3);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.statsCompletion{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:8px}
+.statsBar{height:10px;border-radius:6px;display:flex;overflow:hidden;background:color-mix(in srgb,var(--mtg-border,#3e5747) 70%,#111815)}
+.statsBar span{height:100%;display:block;flex-shrink:0}
+#statsBarOwned,.ownedDot{background:var(--mtg-accent,#b5e0a3)}
+#statsBarOrdered,.orderedDot{background:#e8c45a}
+.missingDot{background:var(--mtg-border,#3e5747)}
+.statsLegend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-top:10px;font-size:12px}
+.statsLegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.statsDot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.statsSection{margin-top:20px}
+.statsSection h3{font-size:14px;font-weight:650;margin:0 0 4px;color:var(--mtg-accent,#b5e0a3)}
+.statsRows{margin:0}
+.statsRows>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px 16px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--mtg-border,#3e5747)}
+.statsRows dt{font-size:14px;overflow-wrap:anywhere}
+.statsRows dd{margin:0;text-align:right;font-size:17px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+.statsRemaining dd{color:var(--mtg-accent,#b5e0a3)}
+.statsNote{font-size:12px;line-height:1.5;color:#b9c9bb;margin:9px 0 0;overflow-wrap:anywhere}
+#statsCoverage{margin-top:18px}
+@media(max-width:420px){#statsDialog[open]{padding:16px}.statsHero{padding:14px}.statsRows>div{grid-template-columns:minmax(0,1fr);gap:4px}.statsRows dd{text-align:left}.statsLegend{justify-content:flex-start}}
+}
