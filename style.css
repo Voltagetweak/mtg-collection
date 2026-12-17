@@ -178,3 +178,5 @@ dialog.compactDialog h2{margin:0 0 6px;overflow-wrap:anywhere;}
 
 /* Exact-printing wishlist stacks */
 @media screen{.stackQuantity{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:5px;width:100%;align-items:center}.stackQuantity button{min-height:36px;padding:0;font-size:20px}.stackQuantity input{width:100%;min-width:0;text-align:center;appearance:textfield;-moz-appearance:textfield}.stackQuantity input::-webkit-inner-spin-button,.stackQuantity input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.stackControls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stackControls button{min-height:44px}.tile .market{overflow-wrap:anywhere}.stackQuantity button:disabled{opacity:.4}}
+
+@media screen{.wishlistStack .market,#cardContent>.market{white-space:pre-line}.wishlistStack .stackQuantity{flex:1 1 100%}}
