@@ -415,14 +415,14 @@ function exportListMenu(){
  const target=active.id,token=epoch,title=active.title,base=title.replace(/[^a-z0-9-]+/gi,'_')||'deck';
  const list=exportEntries(cards,state),missing=exportEntries(cards,state,true);
  const snapshot=JSON.stringify({format:'mtg-cloud-v1',title,cards,state,market},null,2);
- const dialog=el('dialog','deckCreate exportDialog'),note=el('p','small'),close=el('button','','Cancel');
+ const dialog=el('dialog','deckCreate exportDialog'),note=el('p','small'),close=el('button','','Done');
  dialog.id='exportListDialog';dialog.setAttribute('aria-labelledby','exportListTitle');const heading=el('h2','','Export '+(isWishlist(active)?'list':'deck'));heading.id='exportListTitle';
  const status=el('p','small');status.setAttribute('role','status');status.setAttribute('aria-live','polite');note.textContent=title+' · '+list.reduce((n,e)=>n+e.qty,0)+' cards';
  dialog.append(heading,note);
  const current=()=>dialog.open&&user&&active?.id===target&&epoch===token;
  const saveFile=(ext,text,type='text/plain',suffix='')=>download(base+suffix+'.'+ext,text,type);
  const actions=[
-  ['Copy deck list',async()=>{try{await navigator.clipboard.writeText(exportText(list));status.textContent='Copied to clipboard.';}catch{const area=el('textarea');area.value=exportText(list);area.readOnly=true;area.setAttribute('aria-label','Copy deck list manually');dialog.insertBefore(area,status);area.select();status.textContent='Select and copy the text.';}}],
+  ['Copy deck list',async()=>{try{await navigator.clipboard.writeText(exportText(list,true));status.textContent='Copied to clipboard with set codes and collector numbers.';}catch{const area=el('textarea');area.value=exportText(list,true);area.readOnly=true;area.setAttribute('aria-label','Copy deck list manually');dialog.insertBefore(area,status);area.select();status.textContent='Select and copy the text.';}}],
   ['Export text (.txt)',()=>saveFile('txt',exportText(list,true))],
   ['Export plain text (.dec)',()=>saveFile('dec',exportText(list))],
   ['Export CSV (.csv)',()=>saveFile('csv',exportCsv(list),'text/csv;charset=utf-8')],
