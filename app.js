@@ -301,7 +301,20 @@ window.addEventListener('popstate',event=>{
  }
  restoreCollectionRoute(event.state);
 });
-async function loadDecks(){const token=epoch;syncStatus('Loading private decks…');const data=check(await db.from('mtg_decks').select('id,title,cards,state,updated_at').order('title'));if(token!==epoch||!user)return;rows=data||[];renderDeckSelect();const route=readCollectionRoute(history.state),selected=route?.id?rows.find(r=>r.id===route.id):null;if(selected){collectionRoute=route;selectDeck(selected,false);}else{writeCollectionRoute(null,true);showNoLists(false);}}
+async function loadDecks(){const token=epoch;syncStatus('Loading private decks…');const data=check(await db.from('mtg_decks').select('id,title,cards,state,updated_at').order('title'));if(token!==epoch||!user)return;rows=data||[];renderDeckSelect();
+ // External links are only resolved against lists returned after authentication.
+ const url=new URL(location.href);
+ const linkParams=new URLSearchParams(url.hash.slice(1));
+ if(linkParams.has('list')){
+  const ids=linkParams.getAll('list'),id=ids.length===1&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ids[0])?ids[0].toLowerCase():null;
+  const linked=id?rows.find(r=>r.id===id):null;
+  linkParams.delete('list');url.hash=linkParams.toString();
+  history.replaceState(history.state,'',url.href);
+  writeCollectionRoute(null,true);
+  if(linked){selectDeck(linked);return;}
+  showNoLists(false);syncStatus('Requested list is unavailable. Choose a list below.');return;
+ }
+ const route=readCollectionRoute(history.state),selected=route?.id?rows.find(r=>r.id===route.id):null;if(selected){collectionRoute=route;selectDeck(selected,false);}else{writeCollectionRoute(null,true);showNoLists(false);}}
 function renderHome(){const host=$('homeLists');host.replaceChildren();$('homeSummary').textContent=rows.filter(r=>!isWishlist(r)).length+' decks · '+rows.filter(isWishlist).length+' wishlists';for(const wish of [false,true]){const group=el('section','homeGroup');group.append(el('h2','',wish?'Wishlists':'Decks'));const list=rows.filter(r=>isWishlist(r)===wish);if(!list.length)group.append(el('p','small',wish?'No wishlists yet.':'No decks yet.'));for(const row of list){const button=el('button','homeList');button.append(el('strong','',row.title),el('span','small',listCardCountLabel(row)));button.onclick=()=>{if(saving||hasPending()||blocked||orderSaving)return;selectDeck(row);};group.append(button);}host.append(group);}}
 function showNoLists(navigate=true){clearStackNotice();stackListId=null;tiles=[];if(navigate)writeCollectionRoute(null);closeCollectionDialogs();epoch++;active=null;clearDeckTheme();cards=[];state={};pending=Object.create(null);market={prices:{},rate:null,at:null};marketBusy=false;clearSaveError();$('empty').hidden=rows.length>0;$('home').hidden=false;$('homeButton').hidden=true;renderDeckSelect();renderHome();$('deckBody').hidden=true;$('deckHeader').hidden=true;$('deleteWishlist').hidden=true;$('grid').replaceChildren();syncStatus('Synced · '+new Date().toLocaleTimeString());}
 function listCardCount(row){const list=isWishlist(row)?row.state.wishlistCards:row.cards;return (list||[]).reduce((sum,c)=>sum+Number(c.qty||0),0);}
